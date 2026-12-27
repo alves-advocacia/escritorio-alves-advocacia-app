@@ -1,7 +1,7 @@
 # Mostra o sistema em http://localhost:8080, visivel so neste computador.
 param([int]$Porta = 8080, [switch]$SemNavegador)
 $raiz = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\') + '\'
-$tipos = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.css'='text/css; charset=utf-8'; '.svg'='image/svg+xml' }
+$tipos = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.css'='text/css; charset=utf-8'; '.svg'='image/svg+xml'; '.ttf'='font/ttf' }
 $s = New-Object Net.HttpListener
 $s.Prefixes.Add("http://localhost:$Porta/")
 try { $s.Start() } catch {

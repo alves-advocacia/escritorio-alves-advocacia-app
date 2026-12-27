@@ -362,7 +362,7 @@ async function criarCliente(dados) {
   if (!falhaDrive) try { c = await criarPasta(c); } catch (e) { console.error(e); falhaDrive = e.message; }
   await ir('dados', c.dados.id);
   if (falhaDrive) avisar(`${c.dados.id} criado, mas sem pasta no Drive. Crie-a na tela Arquivos.`, true);
-  else avisar(`${c.dados.id} criado, com pasta no Drive.`);
+  else avisar(s.teste ? `${c.dados.id} criado só neste teste: nada foi guardado.` : `${c.dados.id} criado, com pasta no Drive.`);
 }
 
 // ---------- Ligações ----------

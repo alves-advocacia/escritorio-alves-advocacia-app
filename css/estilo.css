@@ -1,20 +1,23 @@
-:root{--preto:#1a1a1a;--prata:#c9cbcb;--cinza:#5f6363;--linha:#d9dbdb;--fundo:#f1f2f2;--papel:#fff;--erro:#a3231b;--ok:#1f6b3d}
+@font-face{font-family:Montserrat;src:url(../letras/montserrat-400.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Montserrat;src:url(../letras/montserrat-700.ttf);font-weight:600 700;font-display:swap}
+:root{--azul:#0b1c30;--azul2:#1b3150;--ouro:#d59951;--ouro-claro:#f4e4cf;--cinza:#56616e;--linha:#dcdfe4;--fundo:#f4f3f0;--papel:#fff;--erro:#a3231b;--ok:#1f6b3d;--serifa:Garamond,"EB Garamond","Palatino Linotype",Georgia,serif;--canto:26px 0 26px 0}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;font:16px/1.5 Montserrat,"Segoe UI",system-ui,sans-serif;color:var(--preto);background:var(--fundo)}
+body{margin:0;font:15px/1.55 Montserrat,"Segoe UI",system-ui,sans-serif;color:var(--azul);background:var(--fundo)}
 button,input,textarea,select{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
-h1{font-size:26px;line-height:1.2;overflow-wrap:anywhere}
-h2{font-size:19px}
+h1,h2{font-family:var(--serifa);font-weight:700}
+h1{font-size:36px;line-height:1.1;overflow-wrap:anywhere}
+h2{font-size:24px}
 .fraco{color:var(--cinza)}
-:focus-visible{outline:3px solid #3d7ea6;outline-offset:2px}
-button,.bt{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1px solid #8b8f8f;border-radius:6px;background:var(--papel);font-weight:600;cursor:pointer;text-decoration:none;color:inherit}
-button:hover,.bt:hover{background:#e8eaea}
-button.forte{background:var(--preto);border-color:var(--preto);color:#fff}
-button.forte:hover{background:#3a3a3a}
+:focus-visible{outline:3px solid #b06f22;outline-offset:2px}
+button,.bt{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1px solid #87909b;border-radius:6px;background:var(--papel);font-weight:600;cursor:pointer;text-decoration:none;color:inherit}
+button:hover,.bt:hover{background:var(--ouro-claro);border-color:var(--ouro)}
+button.forte{background:var(--azul);border-color:var(--azul);color:#fff}
+button.forte:hover{background:var(--ouro);border-color:var(--ouro);color:var(--azul)}
 button.simples{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
 button:disabled{opacity:.55;cursor:default}
-input:not([type=checkbox]),textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid #8b8f8f;border-radius:6px;background:var(--papel)}
+input:not([type=checkbox]),textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid #87909b;border-radius:6px;background:var(--papel)}
 textarea{resize:vertical;min-height:88px}
 label{display:block;font-weight:600}
 label input,label textarea{font-weight:400;margin-top:4px}
@@ -22,36 +25,43 @@ label small{display:block;font-weight:400;color:var(--cinza)}
 label.marca{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400}
 label.marca input{width:20px;height:20px;margin:0}
 
-.marca-nome{font:600 21px/1.1 Cinzel,"Trajan Pro",Georgia,serif;letter-spacing:.24em}
-.marca-nome span{display:block;font-size:12px;letter-spacing:.3em;margin-top:5px;color:var(--prata)}
+.marca-nome{font:700 42px/.9 var(--serifa);letter-spacing:.06em;color:var(--ouro)}
+.marca-nome span{display:block;font:italic 400 23px/1 var(--serifa);letter-spacing:.05em;margin-top:4px;color:#fff}
 
-.entrada{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--preto)}
-.entrada form{width:min(460px,100%);background:var(--papel);border-radius:10px;padding:32px;display:grid;gap:18px}
-.entrada .marca-nome span{color:var(--cinza)}
+.entrada{min-height:100vh;display:grid;place-items:center;padding:24px;background:url(entrada.svg) center/cover no-repeat,linear-gradient(90deg,var(--ouro) 32.5%,var(--azul) 32.5%)}
+.entrada form{width:min(460px,100%);background:var(--papel);border-radius:44px 0 44px 0;padding:36px;display:grid;gap:18px;box-shadow:0 18px 50px #0007}
+.entrada .marca-nome{color:#a9681d}
+.entrada .marca-nome span{color:var(--azul)}
 
 .sistema{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-aside{background:var(--preto);color:#fff;padding:26px 14px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;overflow:auto}
+aside{background:var(--azul);border-left:10px solid var(--ouro);color:#fff;padding:26px 14px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;overflow:auto}
 aside .marca-nome{padding-inline:12px}
 nav{display:grid;gap:4px}
 nav button,.rodape button{justify-content:flex-start;background:none;border-color:transparent;color:#fff;text-align:left;font-weight:500;padding-inline:12px}
-nav button:hover,.rodape button:hover{background:#333}
-nav button[aria-current]{background:var(--prata);color:var(--preto);font-weight:700}
-nav button.novo{border-color:#777;margin-top:14px}
+nav button:hover,.rodape button:hover{background:var(--azul2);border-color:transparent}
+nav button[aria-current]{background:var(--ouro);color:var(--azul);font-weight:700;border-radius:14px 0 14px 0}
+nav button.novo{border-color:var(--ouro);border-radius:14px 0 14px 0;margin-top:14px}
 .rodape{margin-top:auto;display:grid}
-.rodape button{font-size:14px;color:var(--prata)}
+.rodape button{font-size:14px;color:#c9d1db}
 main{padding:30px clamp(16px,4vw,48px) 64px;max-width:1080px;width:100%}
 .teste{background:#fff1c9;border:1px solid #d9b95a;border-radius:6px;padding:8px 14px;margin-bottom:20px}
 .problema{background:#fbe6e4;border:1px solid var(--erro);border-radius:6px;padding:8px 14px;margin-bottom:20px}
-.topo{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center;margin-bottom:24px}
+.topo{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center;margin-bottom:24px;min-height:128px;padding:24px 30px;color:#fff;border-radius:44px 0 44px 0;background:var(--azul) url(faixa.svg) right center no-repeat}
+.topo>div{border-left:3px solid var(--ouro);padding-left:18px;min-width:0}
+.topo h1{color:var(--ouro)}
+.topo .fraco{color:#fff}
+.topo button{background:var(--azul);border-color:#fff}
+.topo button:hover{background:var(--ouro);border-color:var(--ouro);color:var(--azul)}
 .busca{max-width:420px;margin-bottom:16px}
-.tabela{overflow-x:auto;background:var(--papel);border:1px solid var(--linha);border-radius:8px}
+.tabela{overflow-x:auto;background:var(--papel);border:1px solid var(--linha);border-radius:var(--canto)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:10px 14px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--linha)}
 tr:last-child td{border-bottom:0}
-th{font-size:14px;color:var(--cinza)}
+th{font-size:13px;color:var(--azul);background:var(--ouro-claro)}
+tbody tr:hover{background:#faf6ef}
 td button.simples{padding:0;text-align:left;justify-content:flex-start;min-height:36px}
 .passou{color:var(--erro);font-weight:600}
-.ficha{background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:24px;display:grid;gap:18px}
+.ficha{background:var(--papel);border:1px solid var(--linha);border-radius:var(--canto);padding:24px;display:grid;gap:18px}
 .dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .erro{color:var(--erro);font-weight:600}
@@ -59,7 +69,7 @@ td button.simples{padding:0;text-align:left;justify-content:flex-start;min-heigh
 .registro .fim{grid-column:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 .vazio{padding:28px;text-align:center;color:var(--cinza)}
 .caminho{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-dialog{border:0;border-radius:10px;padding:26px;width:min(500px,calc(100vw - 32px));color:inherit}
+dialog{border:0;border-top:6px solid var(--ouro);border-radius:0 0 26px 0;padding:26px;width:min(500px,calc(100vw - 32px));color:inherit}
 dialog::backdrop{background:#000a}
 dialog>div{display:grid;gap:16px}
 dialog .opcoes{display:grid;gap:8px}
@@ -72,5 +82,8 @@ dialog .opcoes{display:grid;gap:8px}
  nav button.novo{margin:0;grid-column:1/-1}
  .rodape{display:flex;flex-wrap:wrap}
  main{padding-top:20px}
+ h1{font-size:29px}
+ .topo{min-height:0;padding:20px;background-image:none}
+ .entrada{background:linear-gradient(var(--ouro) 32%,var(--azul) 32%)}
  .registro{grid-template-columns:1fr}.registro .fim{grid-column:1}
 }
