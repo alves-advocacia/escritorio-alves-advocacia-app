@@ -59,7 +59,7 @@ function trocar(cliente) {
   s.clientes = [...s.clientes.filter(c => c.dados.id !== cliente.dados.id), cliente]
     .sort((a, b) => a.dados.nome.localeCompare(b.dados.nome, 'pt'));
 }
-async function recarregar() { Object.assign(s, await s.repo.carregar()); }
+async function recarregar() { Object.assign(s, await s.repo.carregar()); s.drive.esperada = s.config.drive?.conta || ''; }
 
 async function ir(tela, id = s.id) {
   if (!await podeSair()) return;
@@ -91,7 +91,7 @@ function telaEntrada(mensagem = '') {
 async function abrir(repo, teste) {
   const r = await repo.carregar();
   Object.assign(s, r, { repo, teste, tela: 'dados', id: null, sujo: false, busca: '', caminho: [],
-    drive: teste ? new DriveTeste() : new DriveGoogle(r.config.google?.clientId) });
+    drive: teste ? new DriveTeste() : new DriveGoogle(r.config.google?.clientId, r.config.drive?.conta) });
   desenhar();
 }
 
@@ -111,7 +111,7 @@ function desenhar() {
     el('aside', {}, el('div', { class: 'marca-nome' }, 'ALVES', el('span', {}, 'ADVOCACIA')),
       el('nav', { 'aria-label': 'Telas' }, Object.entries(TELAS).map(([k, nome]) =>
         el('button', { type: 'button', class: k === 'novo' && 'novo', 'aria-current': s.tela === k && 'page', onclick: () => ir(k) }, nome))),
-      el('div', { class: 'rodape' }, !s.teste && botao('Ligações', () => ir('ligacoes')),
+      el('div', { class: 'rodape' }, botao('Ligações', () => ir('ligacoes')),
         botao('Atualizar lista', async () => { if (await podeSair()) try { await recarregar(); desenhar(); avisar('Lista atualizada.'); } catch (e) { falhou(e); } }),
         botao(s.teste ? 'Sair do teste' : 'Sair', sair))),
     el('main', {},
@@ -264,19 +264,23 @@ function fichaArquivos(c) {
       el('div', { class: 'acoes' }, botao('Abrir Ligações', () => ir('ligacoes'), 'forte')));
     if (!s.drive.ligado) return ficha.replaceChildren(el('p', {}, 'Entre com a conta Google do escritório para ver os arquivos.'),
       el('div', { class: 'acoes' }, acao('Entrar no Google Drive', 'A abrir…', async () => { await s.drive.ligar(); mostrar(); }, 'forte')));
-    if (!c.drive.pastaId) {
-      const link = el('input', { autocomplete: 'off' });
-      return ficha.replaceChildren(el('p', {}, 'Este cliente ainda não tem pasta no Drive.'),
-        el('div', { class: 'acoes' }, acao('Criar pasta', 'A criar…', async () => { await criarPasta(c); desenhar(); avisar('Pasta criada no Drive.'); }, 'forte')),
-        campo('Ou use uma pasta que já existe', link, 'Cole aqui o link da pasta do Drive'),
-        el('div', { class: 'acoes' }, acao('Usar esta pasta', 'A verificar…', async () => {
-          const id = idDaPasta(link.value); if (!id) throw new Error('Não reconheci esse link de pasta.');
-          const p = await s.drive.verPasta(id);
-          if (!await perguntar('Usar esta pasta?', `Pasta "${p.name}" para o cliente ${c.dados.nome}.`, [['Usar esta pasta', true, 'forte']])) return;
-          trocar(await s.repo.gravarGrupo(c.dados.id, 'drive', c.drive, { ...c.drive, pastaId: id })); desenhar();
-        })));
-    }
+    if (!c.drive.pastaId) return escolher();
     listar();
+  }
+
+  function escolher() {
+    ficha.chamada = null;
+    const link = el('input', { autocomplete: 'off' }), tinha = !!c.drive.pastaId;
+    ficha.replaceChildren(el('p', {}, tinha ? 'Escolha outra pasta para este cliente. A pasta atual e os arquivos dela não são apagados nem movidos.' : 'Este cliente ainda não tem pasta no Drive.'),
+      el('div', { class: 'acoes' }, acao('Criar pasta', 'A criar…', async () => { await criarPasta(c); s.caminho = []; desenhar(); avisar('Pasta criada no Drive.'); }, 'forte'),
+        tinha && botao('Voltar', listar)),
+      campo('Ou use uma pasta que já existe', link, 'Cole aqui o link da pasta do Drive'),
+      el('div', { class: 'acoes' }, acao('Usar esta pasta', 'A verificar…', async () => {
+        const id = idDaPasta(link.value); if (!id) throw new Error('Não reconheci esse link de pasta.');
+        const p = await s.drive.verPasta(id);
+        if (!await perguntar('Usar esta pasta?', `Pasta "${p.name}" para o cliente ${c.dados.nome}.`, [['Usar esta pasta', true, 'forte']])) return;
+        trocar(await s.repo.gravarGrupo(c.dados.id, 'drive', c.drive, { ...c.drive, pastaId: id })); s.caminho = []; desenhar();
+      })));
   }
 
   async function listar() {
@@ -286,7 +290,8 @@ function fichaArquivos(c) {
     try { l = await s.drive.listar(pasta); } catch (e) {
       if (ficha.chamada !== chamada) return;
       if (e instanceof ErroDriveLogin) { falhou(e); return mostrar(); }
-      return ficha.replaceChildren(el('p', { class: 'erro' }, e.message), el('div', { class: 'acoes' }, botao('Tentar de novo', listar)));
+      return ficha.replaceChildren(el('p', { class: 'erro' }, e.message), el('p', { class: 'fraco' }, s.drive.conta && `Conta Google em uso: ${s.drive.conta}`),
+        el('div', { class: 'acoes' }, botao('Tentar de novo', listar), botao('Escolher outra pasta', escolher), botao('Mudar a conta Google', () => ir('ligacoes'))));
     }
     if (ficha.chamada !== chamada) return;
     const enviar = el('input', { type: 'file', multiple: true, hidden: true, onchange: () => tentar(btEnviar, 'A enviar…', async () => {
@@ -307,7 +312,8 @@ function fichaArquivos(c) {
     const passo = (nome, n) => n === s.caminho.length ? el('strong', {}, nome) : botao(nome, () => { s.caminho.length = n; listar(); }, 'simples');
     ficha.replaceChildren(
       el('div', { class: 'acoes' }, btEnviar, enviar, botao('Atualizar', listar),
-        !s.teste && el('a', { class: 'bt', target: '_blank', rel: 'noopener', href: `https://drive.google.com/drive/folders/${encodeURIComponent(pasta)}` }, 'Abrir pasta no Drive')),
+        !s.teste && el('a', { class: 'bt', target: '_blank', rel: 'noopener', href: `https://drive.google.com/drive/folders/${encodeURIComponent(pasta)}` }, 'Abrir pasta no Drive'),
+        botao('Mudar pasta', escolher, 'simples')),
       el('div', { class: 'caminho' }, passo('Pasta do cliente', 0), s.caminho.map((p, i) => ['›', passo(p.nome, i + 1)]).flat()),
       l.length ? el('div', { class: 'tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ['Nome', 'Alterado em', 'Tamanho', ''].map(t => el('th', { scope: 'col' }, t)))),
         el('tbody', {}, l.map(a => el('tr', {},
@@ -369,15 +375,56 @@ async function criarCliente(dados) {
 function telaLigacoes() {
   const id = el('input', { value: s.config.google?.clientId || '', autocomplete: 'off' });
   const erro = el('p', { class: 'erro', role: 'alert' }), salvar = el('button', { class: 'forte' }, 'Salvar');
-  return [el('div', { class: 'topo' }, el('h1', {}, 'Ligações')), el('form', { class: 'ficha', oninput: () => { s.sujo = true; }, onsubmit: async e => {
+  return [el('div', { class: 'topo' }, el('h1', {}, 'Ligações')), fichaDrive(), !s.teste && el('form', { class: 'ficha', oninput: () => { s.sujo = true; }, onsubmit: async e => {
     e.preventDefault(); const v = id.value.trim();
     erro.textContent = v && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(v) ? 'Deve terminar em ".apps.googleusercontent.com".' : '';
     if (erro.textContent) return;
     try {
       await ocupado(salvar, 'A salvar…', async () => { s.config = await s.repo.gravarConfig(c => { c.google = { ...c.google, clientId: v }; return c; }); });
-      s.drive = new DriveGoogle(v); s.sujo = false; avisar('Salvo no GitHub.');
+      s.drive = new DriveGoogle(v, s.config.drive?.conta); s.sujo = false; desenhar(); avisar('Salvo no GitHub.');
     } catch (x) { erro.textContent = x.message; }
-  } }, el('p', {}, 'GitHub: ligado.'), campo('Identificação do Google (Client ID)', id, 'Permite abrir e guardar arquivos no Drive'), erro, el('div', { class: 'acoes' }, salvar))];
+  } }, el('p', {}, 'GitHub: ligado.'), campo('Identificação do Google (Client ID)', id, 'Permite abrir e guardar arquivos no Drive'), erro, el('div', { class: 'acoes' }, salvar))].filter(Boolean);
+}
+
+function fichaDrive() {
+  const d = s.config.drive || {}, erro = el('p', { class: 'erro', role: 'alert' }), link = el('input', { autocomplete: 'off' });
+  const acao = (nome, texto, fazer, classe) => {
+    const b = botao(nome, () => { erro.textContent = ''; return ocupado(b, texto, fazer).catch(e => { console.error(e); erro.textContent = e.message; }); }, classe); return b; };
+  const gravar = async mudanca => {
+    s.config = await s.repo.gravarConfig(c => { c.drive = { ...c.drive, ...mudanca }; return c; });
+    s.drive.esperada = s.config.drive.conta || '';
+  };
+  const salvo = s.teste ? 'Mudado (só neste teste).' : 'Salvo no GitHub.';
+
+  async function mudarConta() {
+    if (!await podeSair()) return;
+    await s.drive.ligar(true);
+    const nova = s.drive.conta;
+    if (nova === d.conta) { desenhar(); return avisar(`O sistema já usa ${nova}.`); }
+    const n = s.clientes.filter(c => c.drive.pastaId).length;
+    if (!await perguntar(`Usar ${nova}?`, `As pastas dos novos clientes passam a ser criadas nesta conta. Nada é movido nem apagado.${n ? ` As pastas dos ${n} clientes que já as têm só abrem se estiverem nesta conta ou partilhadas com ela.` : ''}`,
+      [['Usar esta conta', true, 'forte']])) { s.drive.desligar(); return desenhar(); }
+    let raiz = d.pastaRaizId || '';
+    if (raiz && d.conta) raiz = '';
+    if (raiz) try { await s.drive.verPasta(raiz); } catch { raiz = ''; }
+    await gravar({ conta: nova, pastaRaizId: raiz });
+    desenhar(); avisar(salvo);
+  }
+  async function mudarRaiz() {
+    const id = idDaPasta(link.value); if (!id) throw new Error('Não reconheci esse link de pasta.');
+    await s.drive.ligar();
+    const p = await s.drive.verPasta(id);
+    if (!await perguntar('Usar esta pasta principal?', `As pastas dos novos clientes serão criadas dentro de "${p.name}". As que já existem ficam onde estão.`, [['Usar esta pasta', true, 'forte']])) return;
+    await gravar({ pastaRaizId: id, nomePastaRaiz: p.name });
+    desenhar(); avisar(salvo);
+  }
+  if (!s.drive.configurado) return el('div', { class: 'ficha' }, el('h2', {}, 'Google Drive'), el('p', {}, 'Primeiro preencha a identificação do Google, abaixo.'));
+  return el('div', { class: 'ficha' }, el('h2', {}, 'Google Drive'),
+    el('p', {}, 'Conta do sistema: ', el('strong', {}, d.conta || 'ainda não escolhida')),
+    el('div', { class: 'acoes' }, acao(d.conta ? 'Mudar a conta Google' : 'Escolher a conta Google', 'A abrir…', mudarConta, 'forte')),
+    el('p', {}, 'Pasta principal: ', el('strong', {}, d.nomePastaRaiz || 'Clientes - Alves Advocacia'), !d.pastaRaizId && ' (criada quando for precisa)'),
+    campo('Mudar a pasta principal', link, 'Cole aqui o link da pasta do Drive onde ficam as pastas dos clientes'),
+    el('div', { class: 'acoes' }, acao('Usar esta pasta', 'A verificar…', mudarRaiz)), erro);
 }
 
 // ---------- Início ----------

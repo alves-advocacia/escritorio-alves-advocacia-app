@@ -1,6 +1,6 @@
 import * as M from '../js/modelo.js';
 import { RepositorioTeste, RepositorioGitHub, ErroConflito, ErroAcesso, ErroJaExiste } from '../js/repositorio.js';
-import { DriveGoogle, DriveTeste, idDaPasta } from '../js/drive.js';
+import { DriveGoogle, DriveTeste, ErroDriveLogin, idDaPasta } from '../js/drive.js';
 import { CLIENTES_TESTE } from '../js/teste-dados.js';
 
 const casos = [], t = (nome, f) => casos.push([nome, f]);
@@ -72,11 +72,21 @@ t('GitHub: chave errada e arquivo existente', async () => {
 t('Google: cria pasta, envia arquivo e escapa aspas', async () => {
   const g = window.google;
   window.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, initTokenClient: o => ({ requestAccessToken: () => o.callback({ access_token: 'z', expires_in: 3600 }) }) } } };
-  try { await simular((u, o) => u.includes('upload') ? [200, {}, { Location: 'https://www.googleapis.com/upload/sessao' }] : o.method === 'POST' ? [200, { id: 'nova' }] : [200, { files: [] }], async p => {
-    const d = new DriveGoogle('id'); await d.ligar();
+  try { await simular((u, o) => u.includes('/about') ? [200, { user: { emailAddress: 'A@exemplo.test' } }] : u.includes('upload') ? [200, {}, { Location: 'https://www.googleapis.com/upload/sessao' }] : o.method === 'POST' ? [200, { id: 'nova' }] : [200, { files: [] }], async p => {
+    const d = new DriveGoogle('id'); await d.ligar(); eq(d.conta, 'a@exemplo.test'); p.length = 0;
     eq(await d.pastaDoCliente(cli('C001', "D'Ávila"), 'raiz'), 'nova');
     ok(new URL(p[0].url).searchParams.get('q').includes("D\\'Ávila")); eq(JSON.parse(p[1].body).parents, ['raiz']);
     await d.enviar(new File(['a'], 'a.txt'), 'nova'); eq(p.at(-1).url, 'https://www.googleapis.com/upload/sessao'); eq(p.at(-1).method, 'PUT');
+  }); } finally { window.google = g; }
+});
+t('Google: recusa a conta errada, mas deixa trocar', async () => {
+  const g = window.google, vistos = [];
+  window.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, initTokenClient: o => (vistos.push(o.login_hint), { requestAccessToken: () => o.callback({ access_token: 'z', expires_in: 3600 }) }) } } };
+  try { await simular(() => [200, { user: { emailAddress: 'nova@exemplo.test' } }], async () => {
+    const d = new DriveGoogle('id', 'certa@exemplo.test');
+    await falha(() => d.ligar(), ErroDriveLogin); ok(!d.ligado, 'ficou ligado à conta errada');
+    await d.ligar(true); ok(d.ligado); eq(d.conta, 'nova@exemplo.test'); eq(vistos, ['certa@exemplo.test', undefined]);
+    d.desligar(); ok(!d.ligado); eq(d.conta, '');
   }); } finally { window.google = g; }
 });
 
