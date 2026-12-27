@@ -25,7 +25,9 @@ const aspas = s => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
 export class DriveGoogle {
   #clientId; #chave = ''; #vence = 0; #script;
-  constructor(clientId) { this.#clientId = clientId || ''; if (this.configurado) this.#preparar().catch(() => {}); }
+  /** Conta em que se entrou; `esperada` é a escolhida para o sistema (vazia aceita qualquer uma). */
+  conta = ''; esperada = '';
+  constructor(clientId, esperada = '') { this.#clientId = clientId || ''; this.esperada = esperada; if (this.configurado) this.#preparar().catch(() => {}); }
   get configurado() { return !!this.#clientId; }
   get ligado() { return !!this.#chave && Date.now() < this.#vence; }
 
@@ -40,12 +42,14 @@ export class DriveGoogle {
     });
   }
 
-  async ligar() {
-    if (this.ligado) return;
+  /** Com `trocar`, pede sempre a conta e aceita uma diferente da escolhida para o sistema. */
+  async ligar(trocar = false) {
+    if (this.ligado && !trocar) return;
     await this.#preparar();
     await new Promise((ok, erro) => {
       google.accounts.oauth2.initTokenClient({
-        client_id: this.#clientId, scope: 'https://www.googleapis.com/auth/drive',
+        client_id: this.#clientId, scope: 'https://www.googleapis.com/auth/drive', prompt: 'select_account',
+        ...(!trocar && this.esperada && { login_hint: this.esperada }),
         callback: r => {
           if (r.error || !google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/drive'))
             return erro(new ErroDriveLogin('O Google não deu acesso ao Drive.'));
@@ -55,7 +59,16 @@ export class DriveGoogle {
           ? 'O navegador bloqueou a janela do Google. Permita janelas pop-up nesta página.' : 'A entrada no Google não foi concluída.')),
       }).requestAccessToken();
     });
+    try {
+      const r = await (await this.#pedir('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json();
+      this.conta = (r.user?.emailAddress || '').toLowerCase();
+    } catch (e) { this.desligar(); throw e; }
+    if (!trocar && this.esperada && this.conta !== this.esperada) {
+      const errada = this.conta; this.desligar();
+      throw new ErroDriveLogin(`Entrou com ${errada}, mas o sistema usa ${this.esperada}. Entre com essa conta ou mude-a em Ligações.`);
+    }
   }
+  desligar() { this.#chave = ''; this.#vence = 0; this.conta = ''; }
 
   async #pedir(url, opcoes = {}) {
     if (!this.ligado) throw new ErroDriveLogin('Entre no Google Drive para continuar.');
@@ -124,7 +137,9 @@ export class DriveGoogle {
 
 export class DriveTeste {
   configurado = true; ligado = false; itens = new Map(); n = 0;
-  async ligar() { this.ligado = true; }
+  conta = ''; esperada = '';
+  async ligar(trocar = false) { this.ligado = true; this.conta = trocar && this.conta === 'escritorio@exemplo.test' ? 'outra@exemplo.test' : this.conta || 'escritorio@exemplo.test'; }
+  desligar() { this.ligado = false; this.conta = ''; }
   novo(nome, pai, mimeType, blob) {
     const a = { id: `pasta-teste-${++this.n}`, name: nome, pai, mimeType, blob, size: blob?.size, modifiedTime: new Date().toISOString(), webViewLink: '' };
     this.itens.set(a.id, a); return a;
