@@ -1,0 +1,7 @@
+# Este repositório é público: nenhum dado entra aqui
+*.json
+*.csv
+*.xlsx
+*.pdf
+*.docx
+.env*
